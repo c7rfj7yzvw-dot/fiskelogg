@@ -1,7 +1,7 @@
 // Fiskelogg service worker: app-skallet caches (cache-first), data hentes nett-først med cache som reserve (frakoblet).
 // Kartfliser fra Kartverket lagres i egen cache (cache-først) så kartet virker uten nett der du har vært.
-const VERSJON = "20261214062842";
-const SKALL = ["./", "index.html", "manifest.webmanifest", "js/BrowserPerformanceMeasurement-G4GBUWWW.js", "js/app-GDE52UQK.js", "js/chunk-2HRBDYNR.js", "js/chunk-5TBO732O.js", "js/chunk-DOIJXE4K.js", "js/chunk-GD4A56OE.js", "js/chunk-HENSNLDZ.js", "js/chunk-KRSTSXFR.js", "js/chunk-NKRH4KJX.js", "js/chunk-NP6ZTJIQ.js", "js/chunk-PK3N3WOE.js", "js/chunk-QWXYSESA.js", "js/chunk-R52GOSKK.js", "js/chunk-U45EAFG5.js", "js/chunk-U4OE4EGP.js", "js/chunk-WP4RIWIS.js", "js/chunk-X4GI5QOH.js", "js/chunk-YTAQHLG4.js", "js/chunk-ZIMGBMD7.js", "js/dagbok-JRNU3SIN.js", "js/dist-OLAGCSOF.js", "js/faner-E6TJDLEH.js", "js/fangstomr-YF4JXQS5.js", "js/fiskekart-D6I7HWPI.js", "js/fiskinfo-BWAUD3IC.js", "js/klar-YCKKSH46.js", "js/leaflet-src-R2SPRGJ5.js", "js/main-P4GFNSAT.js", "js/meldinger-OQVU63IZ.js", "js/privat-PK6R6EDT.js", "js/turkart-THOW4WC3.js", "js/vaer-3LXOZLPW.js", "js/vaerkart-XIJAXWVV.js", "js/vedlikehold-AKVNO6QJ.js", "stil-5348c3e6.css", "ikoner/apple-touch-icon.png", "ikoner/ikon-180.png", "ikoner/ikon-192.png", "ikoner/ikon-512.png", "ikoner/ikon-maskable-512.png", "ikoner/ikon.svg", "ikoner/logo.svg", "data.json", "fartoy.json", "tillatelser.json", "leaflet.css", "kvote/indeks.json", "meldinger.json"];
+const VERSJON = "20261214165132";
+const SKALL = ["./", "index.html", "manifest.webmanifest", "js/BrowserPerformanceMeasurement-G4GBUWWW.js", "js/app-ZZ3JTDSU.js", "js/chunk-2CHJLB3K.js", "js/chunk-5TBO732O.js", "js/chunk-62GPULRK.js", "js/chunk-7QV6JFNY.js", "js/chunk-ADXQLSIE.js", "js/chunk-EU5H5S6M.js", "js/chunk-FB2LNEWV.js", "js/chunk-MVGLRDNW.js", "js/chunk-NP6ZTJIQ.js", "js/chunk-OUXVRAQO.js", "js/chunk-Q7VHRI2S.js", "js/chunk-R52GOSKK.js", "js/chunk-RJRUECEP.js", "js/chunk-SMXI3C4C.js", "js/chunk-WBF7G542.js", "js/chunk-X4GI5QOH.js", "js/chunk-Y3VVOM5E.js", "js/dagbok-3SRK5RON.js", "js/dist-OLAGCSOF.js", "js/faner-B2KHVIGN.js", "js/fangstomr-BDKVRMR4.js", "js/fiskekart-N2TFJ66G.js", "js/fiskinfo-YPUFNFAU.js", "js/klar-X4LIQ24O.js", "js/leaflet-src-R2SPRGJ5.js", "js/main-4Q64IYMA.js", "js/meldinger-FQPPZHRK.js", "js/privat-QLXP4MNJ.js", "js/turkart-PO7QBIVS.js", "js/vaer-M3VB3JKF.js", "js/vaerkart-2I45GDHW.js", "js/vedlikehold-PKZC3STI.js", "stil-146b795b.css", "ikoner/apple-touch-icon.png", "ikoner/ikon-180.png", "ikoner/ikon-192.png", "ikoner/ikon-512.png", "ikoner/ikon-maskable-512.png", "ikoner/ikon.svg", "ikoner/logo.svg", "data.json", "fartoy.json", "tillatelser.json", "leaflet.css", "kvote/indeks.json", "meldinger.json"];
 const CACHE = "fiskelogg-" + VERSJON;
 const DATA = "fiskedata-v1";
 const FLISER = "kartfliser-v1";
@@ -60,7 +60,12 @@ self.addEventListener("fetch", (e) => {
       const c = await caches.open(DATA);
       const cached = await c.match(nokkel, { ignoreSearch: true });
       const nett = fetch(e.request).then((r) => { if (r.ok) c.put(nokkel, r.clone()); return r; });
-      if (cached) { nett.catch(() => {}); return cached; }
+      if (cached) {
+        nett.catch(() => {});
+        // merk svaret så appen vet at det er en lagret kopi (da henter den fersk data i bakgrunnen)
+        const h = new Headers(cached.headers); h.set("x-fiskelogg-cache", "1");
+        return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers: h });
+      }
       return nett.catch(() => Response.error());
     })());
     return;
